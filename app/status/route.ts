@@ -2,8 +2,15 @@ import { NextResponse } from 'next/server';
 import * as store from '@/lib/store';
 import { ROLE_ORDER, roleStatuses, officeActivity } from '@/lib/activity';
 import { getDivisionConfigs } from '@/lib/division-config';
+import { VPS_HOST } from '@/lib/vps-config.mjs';
 
 export const dynamic = 'force-dynamic';
+
+const SOURCE_LABELS: Record<string, string> = {
+  'hermes-vps': 'Hermes VPS (8444)',
+  'router9-vps': '9Router Gateway (8443)',
+  'custom-vps': 'Custom VPS',
+};
 
 export async function GET(req: Request) {
   const url = new URL(req.url);
@@ -44,14 +51,7 @@ export async function GET(req: Request) {
       task = 'Tugas selesai, standby';
     }
 
-    const sourceLabel =
-      div?.source === 'hermes-vps'
-        ? 'Hermes VPS (8444)'
-        : div?.source === 'router9-vps'
-        ? '9Router Gateway (8443)'
-        : div?.source === 'custom-vps'
-        ? 'Custom VPS'
-        : 'Native Factory';
+    const sourceLabel = SOURCE_LABELS[div?.source ?? ''] ?? 'Native Factory';
 
     statusMap[role] = {
       state,
@@ -64,7 +64,7 @@ export async function GET(req: Request) {
 
   statusMap['agent-hermes'] = {
     state: 'working',
-    task: 'Hermes VPS aktif (43.156.236.102:8444)',
+    task: `Hermes VPS aktif (${VPS_HOST}:8444)`,
     thought: 'Hermes Autonomous Telemetry Bridge aktif di port 8444',
     source: 'hermes-vps',
     agentName: 'Hermes Orchestrator',

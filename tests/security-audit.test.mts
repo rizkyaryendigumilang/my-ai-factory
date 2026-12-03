@@ -9,6 +9,10 @@ test('isSafeExternalUrl blocks loopback, cloud metadata, and invalid protocols',
   assert.equal(isSafeExternalUrl('http://localhost:3000').safe, false);
   assert.equal(isSafeExternalUrl('http://127.0.0.2:22').safe, false);
   assert.equal(isSafeExternalUrl('http://169.254.169.254/latest/meta-data/').safe, false);
+  assert.equal(isSafeExternalUrl('http://10.0.1.5:8080').safe, false);
+  assert.equal(isSafeExternalUrl('http://192.168.1.1').safe, false);
+  assert.equal(isSafeExternalUrl('http://172.20.0.10').safe, false);
+  assert.equal(isSafeExternalUrl('http://100.64.0.1').safe, false);
   assert.equal(isSafeExternalUrl('file:///etc/passwd').safe, false);
   assert.equal(isSafeExternalUrl('gopher://evil.com').safe, false);
   assert.equal(isSafeExternalUrl('javascript:alert(1)').safe, false);

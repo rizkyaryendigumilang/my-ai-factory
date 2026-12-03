@@ -1,4 +1,5 @@
 import type { AgentRole } from '@/types';
+import { VPS_URLS } from './vps-config.mjs';
 
 export type AgentSource = 'native' | 'hermes-vps' | 'router9-vps' | 'ollama-vm' | 'custom-vps';
 
@@ -24,15 +25,8 @@ export interface DivisionAgentConfig {
   description: string;
 }
 
-export function isRemoteDivision(config?: DivisionAgentConfig): boolean {
-  if (!config) return false;
-  return (
-    config.source === 'hermes-vps' ||
-    config.source === 'router9-vps' ||
-    config.source === 'ollama-vm' ||
-    config.source === 'custom-vps'
-  );
-}
+export const isRemoteDivision = (config?: DivisionAgentConfig): boolean =>
+  Boolean(config && config.source !== 'native');
 
 export interface ProviderPreset {
   id: string;
@@ -53,7 +47,7 @@ export const PROVIDER_OPTIONS: Record<AgentSource, ProviderInfo> = {
     id: 'hermes-vps',
     label: 'Hermes VPS Agent (8444)',
     port: '8444',
-    defaultUrl: 'https://43.156.236.102:8444/?profile=',
+    defaultUrl: `${VPS_URLS.hermes}/?profile=`,
     description: 'Autonomous multi-profile agent running on VPS port 8444',
     presets: [
       { id: 'default', label: 'Hermes Default Profile' },
@@ -68,7 +62,7 @@ export const PROVIDER_OPTIONS: Record<AgentSource, ProviderInfo> = {
     id: 'router9-vps',
     label: '9Router AI Gateway (8443)',
     port: '8443',
-    defaultUrl: 'https://43.156.236.102:8443/',
+    defaultUrl: VPS_URLS.router9,
     description: 'Unified multi-model LLM router on VPS port 8443',
     presets: [
       { id: 'claude-3-5-sonnet', label: 'Claude 3.5 Sonnet' },
@@ -82,7 +76,7 @@ export const PROVIDER_OPTIONS: Record<AgentSource, ProviderInfo> = {
     id: 'ollama-vm',
     label: 'Ollama VM (Lokal, Gratis)',
     port: 'Bridge / WebUI',
-    defaultUrl: 'https://43.156.236.102/api/chat/completions',
+    defaultUrl: VPS_URLS.ollamaChat,
     description: 'Model Ollama VM lokal gratis (DeepSeek & Qwen Coder) via Muse Bridge / Open WebUI',
     presets: [
       { id: 'muse_bridge.ollama-deepseek', label: 'Ollama VM - DeepSeek (lokal, gratis)' },
@@ -107,71 +101,30 @@ export const PROVIDER_OPTIONS: Record<AgentSource, ProviderInfo> = {
     id: 'custom-vps',
     label: 'Kustom VPS Endpoint',
     port: 'Custom',
-    defaultUrl: 'https://43.156.236.102:8444/',
+    defaultUrl: `${VPS_URLS.hermes}/`,
     description: 'Custom self-hosted endpoint or agent pipeline',
     presets: [{ id: 'custom-profile', label: 'Custom Profile' }],
   },
 };
 
+const div = (
+  role: AgentRole,
+  divisionTitle: string,
+  defaultName: string,
+  source: AgentSource,
+  agentName: string,
+  modelOrProfile: string,
+  endpointUrl: string,
+  description: string
+): DivisionAgentConfig => ({
+  role, divisionTitle, defaultName, source, agentName, modelOrProfile, endpointUrl, description,
+});
+
 export const DEFAULT_DIVISIONS: Record<AgentRole, DivisionAgentConfig> = {
-  'agent-1-pm': {
-    role: 'agent-1-pm',
-    divisionTitle: 'Product Management (BRD & PRD)',
-    defaultName: 'PM',
-    source: 'hermes-vps',
-    agentName: 'Hermes PM Agent',
-    modelOrProfile: 'hermes-pm-v1',
-    endpointUrl: 'https://43.156.236.102:8444/?profile=default',
-    description: 'Menyusun BRD & PRD, mendefinisikan user stories, acceptance criteria, dan skenario bisnis.',
-  },
-  'agent-5-ux': {
-    role: 'agent-5-ux',
-    divisionTitle: 'UI/UX Design & Token Antarmuka',
-    defaultName: 'Stitch',
-    source: 'native',
-    agentName: 'Stitch UI Specialist',
-    modelOrProfile: 'native-stitch',
-    endpointUrl: 'https://43.156.236.102:8443/',
-    description: 'Mengekstrak design tokens, palet warna, tipografi, dan spesifikasi komponen antarmuka.',
-  },
-  'intelligence-risk': {
-    role: 'intelligence-risk',
-    divisionTitle: 'Cloud Risk & Estimasi Infrastruktur',
-    defaultName: 'Scout',
-    source: 'hermes-vps',
-    agentName: 'Hermes Risk Scout',
-    modelOrProfile: 'hermes-scout',
-    endpointUrl: 'https://43.156.236.102:8444/?profile=default',
-    description: 'Menganalisis potensi bottleneck, estimasi biaya cloud AWS/GCP, dan kalkulasi skalabilitas.',
-  },
-  'agent-4-analyst': {
-    role: 'agent-4-analyst',
-    divisionTitle: 'System Analyst (ERD, UML, DFD)',
-    defaultName: 'Analyst',
-    source: 'router9-vps',
-    agentName: '9Router System Analyst',
-    modelOrProfile: 'claude-3-5-sonnet',
-    endpointUrl: 'https://43.156.236.102:8443/',
-    description: 'Merancang arsitektur data ERD, sequence UML, data flow DFD, dan format visual DrawIO.',
-  },
-  'tech-stack-security': {
-    role: 'tech-stack-security',
-    divisionTitle: 'Security Architect (OWASP Hardening)',
-    defaultName: 'Security',
-    source: 'hermes-vps',
-    agentName: 'Hermes Security Hardening',
-    modelOrProfile: 'hermes-security',
-    endpointUrl: 'https://43.156.236.102:8444/?profile=default',
-    description: 'Mengaudit keamanan OWASP Top 10, validasi input sanitization, dan proteksi credential.',
-  },
-  'agent-coder': {
-    role: 'agent-coder',
-    divisionTitle: 'Fullstack Next.js Coder (ECC)',
-    defaultName: 'Coder',
-    source: 'router9-vps',
-    agentName: '9Router DeepSeek Coder',
-    modelOrProfile: 'deepseek-coder-v2',
-    endpointUrl: 'https://43.156.236.102:8443/',
-    description: 'Mengonstruksi kode Next.js 15 App Router, TypeScript, dan unit test berbasis ECC.',
-  },
+  'agent-1-pm': div('agent-1-pm', 'Product Management (BRD & PRD)', 'PM', 'hermes-vps', 'Hermes PM Agent', 'hermes-pm-v1', VPS_URLS.hermesProfile(), 'Menyusun BRD & PRD, mendefinisikan user stories, acceptance criteria, dan skenario bisnis.'),
+  'agent-5-ux': div('agent-5-ux', 'UI/UX Design & Token Antarmuka', 'Stitch', 'native', 'Stitch UI Specialist', 'native-stitch', VPS_URLS.router9, 'Mengekstrak design tokens, palet warna, tipografi, dan spesifikasi komponen antarmuka.'),
+  'intelligence-risk': div('intelligence-risk', 'Cloud Risk & Estimasi Infrastruktur', 'Scout', 'hermes-vps', 'Hermes Risk Scout', 'hermes-scout', VPS_URLS.hermesProfile(), 'Menganalisis potensi bottleneck, estimasi biaya cloud AWS/GCP, dan kalkulasi skalabilitas.'),
+  'agent-4-analyst': div('agent-4-analyst', 'System Analyst (ERD, UML, DFD)', 'Analyst', 'router9-vps', '9Router System Analyst', 'claude-3-5-sonnet', VPS_URLS.router9, 'Merancang arsitektur data ERD, sequence UML, data flow DFD, dan format visual DrawIO.'),
+  'tech-stack-security': div('tech-stack-security', 'Security Architect (OWASP Hardening)', 'Security', 'hermes-vps', 'Hermes Security Hardening', 'hermes-security', VPS_URLS.hermesProfile(), 'Mengaudit keamanan OWASP Top 10, validasi input sanitization, dan proteksi credential.'),
+  'agent-coder': div('agent-coder', 'Fullstack Next.js Coder (ECC)', 'Coder', 'router9-vps', '9Router DeepSeek Coder', 'deepseek-coder-v2', VPS_URLS.router9, 'Mengonstruksi kode Next.js 15 App Router, TypeScript, dan unit test berbasis ECC.'),
 };

@@ -1,5 +1,6 @@
 import os from 'node:os';
 import type { FactorySettings } from '../types/settings';
+import { VPS_URLS } from './vps-config.mjs';
 
 let lastSample: { time: number; cpus: { idle: number; total: number }[] } | null = null;
 
@@ -162,7 +163,7 @@ export function getNativeModelsCatalog(settings?: Partial<FactorySettings>) {
       profiles: [
         {
           name: 'Hermes Production VPS',
-          endpoint: settings?.vps?.hermesEndpoint || 'https://43.156.236.102:8444',
+          endpoint: settings?.vps?.hermesEndpoint || VPS_URLS.hermes,
           status: 'online',
           models: ['hermes-agent-default', 'deepseek-coder'],
         },

@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import fs from 'node:fs';
 import path from 'node:path';
+import { VPS_URLS } from '@/lib/vps-config.mjs';
 
 export const dynamic = 'force-dynamic';
 
@@ -50,7 +51,7 @@ export async function GET() {
           {
             id: 'hermes-vps',
             name: 'Hermes VPS',
-            apiUrl: 'https://43.156.236.102:8444',
+            apiUrl: VPS_URLS.hermes,
             apiKey: '',
             enabled: true,
           },

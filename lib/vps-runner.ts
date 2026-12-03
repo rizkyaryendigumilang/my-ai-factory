@@ -3,6 +3,9 @@ import path from 'node:path';
 import os from 'node:os';
 import { spawn, type ChildProcess } from 'node:child_process';
 import type { ProjectFile } from '@/types';
+import { VPS_HOST, VPS_URLS } from './vps-config.mjs';
+
+const isVpsEnv = () => Boolean(process.env.NEXT_PUBLIC_APP_URL?.includes(VPS_HOST) || process.platform === 'linux');
 
 /** Reject path traversal / absolute paths / junk (CRIT-02) */
 function sanitizeFilePath(p: string): string | null {
@@ -45,11 +48,8 @@ export const SANDBOX_PORT_END = 3015;
  * Returns a URL for the given sandbox port based on hosting environment.
  */
 export function getSandboxRunnerUrl(port: number): string {
-  const isVps = process.env.NEXT_PUBLIC_APP_URL?.includes('43.156.236.102') || process.platform === 'linux';
-  if (!isVps) return `http://localhost:${port}`;
-  return port === DEFAULT_SANDBOX_PORT
-    ? 'https://43.156.236.102/sandbox-live/'
-    : `https://43.156.236.102/sandbox/${port}/`;
+  if (!isVpsEnv()) return `http://localhost:${port}`;
+  return VPS_URLS.sandbox(port, DEFAULT_SANDBOX_PORT);
 }
 
 /**
@@ -93,8 +93,21 @@ export function getBaseSandboxDir(): string {
   return dir;
 }
 
+export function sanitizeProjectId(id: string): string {
+  const clean = String(id ?? '').replace(/[^a-zA-Z0-9_-]/g, '').trim();
+  if (!clean || clean.length > 64 || clean !== id) {
+    throw new Error('Project ID tidak valid atau mengandung karakter terlarang');
+  }
+  return clean;
+}
+
 export function getProjectSandboxDir(projectId: string): string {
-  const dir = path.join(getBaseSandboxDir(), projectId);
+  const safeId = sanitizeProjectId(projectId);
+  const base = path.resolve(getBaseSandboxDir());
+  const dir = path.resolve(base, safeId);
+  if (!dir.startsWith(base + path.sep)) {
+    throw new Error('Direktori sandbox di luar batas aman');
+  }
   if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
   return dir;
 }
@@ -142,8 +155,7 @@ export async function syncProjectFilesToDisk(
   }
 
   // Ensure basePath is configured for Caddy subpath reverse proxy
-  const isVps = process.env.NEXT_PUBLIC_APP_URL?.includes('43.156.236.102') || process.platform === 'linux';
-  if (isVps) {
+  if (isVpsEnv()) {
     const basePath = port === DEFAULT_SANDBOX_PORT ? '/sandbox-live' : `/sandbox/${port}`;
     const nextConfigPath = path.join(targetDir, 'next.config.mjs');
     const nextConfigJsPath = path.join(targetDir, 'next.config.js');
@@ -245,9 +257,10 @@ export async function stopSandboxRunner(projectId: string): Promise<void> {
 }
 
 export async function removeProjectSandbox(projectId: string): Promise<boolean> {
-  await stopSandboxRunner(projectId);
-  runners.delete(projectId);
-  const dir = path.join(getBaseSandboxDir(), projectId);
+  const safeId = sanitizeProjectId(projectId);
+  await stopSandboxRunner(safeId);
+  runners.delete(safeId);
+  const dir = path.join(getBaseSandboxDir(), safeId);
   if (fs.existsSync(dir)) {
     try {
       fs.rmSync(dir, { recursive: true, force: true });

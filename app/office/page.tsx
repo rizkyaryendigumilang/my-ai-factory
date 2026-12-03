@@ -24,6 +24,7 @@ import SettingsModal from '@/components/SettingsModal';
 import { officeActivity, ROLE_ORDER, type OfficeState } from '@/lib/activity';
 import { DEFAULT_DIVISIONS, type DivisionAgentConfig } from '@/lib/division-types';
 import { api, useProjectState } from '@/lib/use-project';
+import { VPS_URLS } from '@/lib/vps-config.mjs';
 import type { AgentRole, Project } from '@/types';
 
 const ROLE_DETAILS: Record<AgentRole, { title: string; dept: string }> = {
@@ -214,7 +215,7 @@ function SoftwareHouseOffice() {
           </a>
 
           <a
-            href="https://43.156.236.102:8444/?profile=default"
+            href={VPS_URLS.hermesProfile()}
             target="_blank"
             rel="noopener noreferrer"
             className="hidden xl:inline-flex h-8 items-center gap-1.5 rounded-md border border-white/[0.08] bg-white/[0.03] px-2.5 text-xs font-medium text-foreground transition-all duration-100 ease-out hover:bg-white/[0.08] hover:border-white/[0.15] active:scale-[0.98]"

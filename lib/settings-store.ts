@@ -1,51 +1,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import type { FactorySettings } from '@/types/settings';
+import { DEFAULT_FACTORY_SETTINGS as _DEFAULT_FACTORY_SETTINGS } from './vps-config.mjs';
 
-export const DEFAULT_FACTORY_SETTINGS: FactorySettings = {
-  ai: {
-    geminiApiKey: '',
-    primaryModel: 'gemini-3.5-flash-lite',
-    fallbackModels: ['gemini-3.8-flash', 'gemini-flash-latest', 'gemini-2.0-flash'],
-    routerUrl: 'https://43.156.236.102:8443',
-    routerApiKey: '',
-    mockMode: false,
-  },
-  vps: {
-    hermesEndpoint: 'https://43.156.236.102:8444',
-    openWebUiEndpoint: 'https://43.156.236.102:8080',
-    pocketbaseUrl: 'http://127.0.0.1:8090',
-    storeDriver: 'auto',
-  },
-  github: {
-    githubToken: '',
-    defaultOwner: '',
-    defaultRepo: '',
-    targetBranch: 'main',
-    autoPushOnSuccess: false,
-  },
-  orchestration: {
-    kikyApprovalGates: 'strict',
-    loggingLevel: 'info',
-    divisionRouting: {
-      research: 'gemini',
-      analyst: 'gemini',
-      designer: 'gemini',
-      architect: 'gemini',
-      frontend: 'gemini',
-      backend: 'gemini',
-      qa: 'gemini',
-      devops: 'hermes',
-    },
-  },
-  appearance: {
-    frostedGlass: true,
-    reducedMotion: false,
-    soundEffects: true,
-    voiceLanguage: 'id-ID',
-    autoSubmitVoiceSilence: true,
-  },
-};
+export const DEFAULT_FACTORY_SETTINGS: FactorySettings = _DEFAULT_FACTORY_SETTINGS;
 
 const SETTINGS_FILE = path.join(process.cwd(), '.data', 'settings.json');
 

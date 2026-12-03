@@ -59,10 +59,31 @@ export function useProjectState(id: string | null) {
 
     if (typeof EventSource !== 'undefined') {
       const es = new EventSource(`/api/projects/${id}/stream`);
-      es.addEventListener('update', () => {
-        if (typeof document === 'undefined' || document.visibilityState === 'visible') {
-          refresh();
-        }
+      es.addEventListener('state', (e) => {
+        try {
+          const parsed = JSON.parse(e.data);
+          if (parsed) {
+            setState(parsed);
+            setError(null);
+            setLoading(false);
+          }
+        } catch {}
+      });
+      es.addEventListener('update', (e) => {
+        try {
+          const data = JSON.parse(e.data);
+          setState((prev) => {
+            if (!prev) return prev;
+            return {
+              ...prev,
+              project: {
+                ...prev.project,
+                status: data.status ?? prev.project.status,
+              },
+              logs: Array.isArray(data.logs) ? data.logs : prev.logs,
+            };
+          });
+        } catch {}
       });
       es.addEventListener('telemetry', (e) => {
         try {

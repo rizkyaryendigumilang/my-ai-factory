@@ -1,0 +1,10 @@
+{
+  "extends": "next/core-web-vitals",
+  "ignorePatterns": [
+    ".next/",
+    ".data/",
+    "node_modules/",
+    "public/virtual-office/*.min.js",
+    "release.tar.gz"
+  ]
+}

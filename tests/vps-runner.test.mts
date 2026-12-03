@@ -9,6 +9,8 @@ import {
   getSandboxRunnerStatus,
   allocateSandboxPort,
   getSandboxRunnerUrl,
+  getProjectSandboxDir,
+  sanitizeProjectId,
   SANDBOX_PORT_START,
   SANDBOX_PORT_END,
 } from '../lib/vps-runner.ts';
@@ -62,4 +64,22 @@ test('updateSandboxFileOnDisk safely writes updated code and rejects path traver
 
   const bad2 = updateSandboxFileOnDisk(projId, '/root/.bashrc', 'malicious');
   assert.equal(bad2, false);
+});
+
+test('getProjectSandboxDir enforces boundary and rejects path traversal in projectId', () => {
+  assert.throws(
+    () => getProjectSandboxDir('../outside-target'),
+    /Project ID tidak valid/
+  );
+  assert.throws(
+    () => getProjectSandboxDir('test/slash'),
+    /Project ID tidak valid/
+  );
+  assert.throws(
+    () => getProjectSandboxDir(''),
+    /Project ID tidak valid/
+  );
+
+  const safeDir = getProjectSandboxDir('valid_project-123');
+  assert.ok(safeDir.includes('valid_project-123'));
 });

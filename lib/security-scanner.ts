@@ -205,17 +205,35 @@ export function isSafeExternalUrl(urlStr: string): { safe: boolean; error?: stri
     if (u.protocol !== 'http:' && u.protocol !== 'https:') {
       return { safe: false, error: 'Protokol harus http: atau https:' };
     }
-    const host = u.hostname.toLowerCase();
+    const host = u.hostname.toLowerCase().replace(/^\[|\]$/g, '');
+
+    // Loopback, wildcard, and cloud metadata
     if (
       host === 'localhost' ||
-      host === '127.0.0.1' ||
       host === '0.0.0.0' ||
       host === '::1' ||
+      host === '127.0.0.1' ||
       host.startsWith('127.') ||
       host.startsWith('169.254.')
     ) {
       return { safe: false, error: 'Akses ke loopback atau cloud metadata dilarang demi keamanan (SSRF Protection)' };
     }
+
+    // RFC 1918 Private IPv4 Ranges & CGNAT
+    if (
+      /^10\./.test(host) ||
+      /^192\.168\./.test(host) ||
+      /^172\.(1[6-9]|2[0-9]|3[0-1])\./.test(host) ||
+      /^100\.(6[4-9]|[7-9][0-9]|1[0-1][0-9]|12[0-7])\./.test(host)
+    ) {
+      return { safe: false, error: 'Akses ke subnet jaringan privat (RFC 1918) dilarang demi keamanan' };
+    }
+
+    // IPv6 Private & Local ranges
+    if (/^(fc00|fd[0-9a-f]{2}|fe80):/i.test(host)) {
+      return { safe: false, error: 'Akses ke alamat IPv6 lokal atau privat dilarang' };
+    }
+
     return { safe: true };
   } catch {
     return { safe: false, error: 'Format URL tidak valid' };

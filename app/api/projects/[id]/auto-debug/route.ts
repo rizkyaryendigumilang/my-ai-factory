@@ -22,6 +22,12 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     }
 
     const files = await store.listFiles(id);
+    if (!files.length) {
+      return NextResponse.json(
+        { error: 'Belum ada berkas kode pada proyek ini. Jalankan perakitan terlebih dahulu.' },
+        { status: 400 }
+      );
+    }
 
     // Identify offending file from stack trace or filename in error
     let targetFile = files.find((f) => rawError.includes(f.file_path));

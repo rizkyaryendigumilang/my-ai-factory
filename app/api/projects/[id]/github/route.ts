@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import * as store from '@/lib/store';
 import { diagramToDrawio, isDiagramDoc } from '@/lib/drawio';
 import { docToMarkdown, slug } from '@/lib/export';
+import { sanitizePath } from '@/lib/ecc-core';
 import { getEffectiveGithubToken } from '@/lib/settings-store';
 
 export const runtime = 'nodejs';
@@ -70,7 +71,10 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     // Prepare all files
     const fileItems: { path: string; content: string }[] = [];
     for (const f of state.files) {
-      fileItems.push({ path: f.file_path, content: f.file_content });
+      const cleanPath = sanitizePath(f.file_path);
+      if (cleanPath) {
+        fileItems.push({ path: cleanPath, content: f.file_content });
+      }
     }
 
     // Add documentation files

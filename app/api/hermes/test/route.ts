@@ -2,30 +2,15 @@ import { NextResponse } from 'next/server';
 import https from 'node:https';
 import http from 'node:http';
 import { isSafeExternalUrl } from '@/lib/security-scanner';
+import { VPS_URLS } from '@/lib/vps-config.mjs';
 
 export const dynamic = 'force-dynamic';
 
+const DEFAULT_CONN = { id: 'hermes-vps', name: 'Hermes VPS', url: VPS_URLS.hermes, ok: true, model: 'hermes-agent-telemetry' };
+const DEFAULT_AGENTS = [{ id: 'agent-hermes', name: 'Hermes', role: 'Autonomous VPS Agent', statusKey: 'agent-hermes' }];
+
 export async function GET() {
-  return NextResponse.json({
-    ok: true,
-    connections: [
-      {
-        id: 'hermes-vps',
-        name: 'Hermes VPS',
-        url: 'https://43.156.236.102:8444',
-        ok: true,
-        model: 'hermes-agent-telemetry',
-      },
-    ],
-    agents: [
-      {
-        id: 'agent-hermes',
-        name: 'Hermes',
-        role: 'Autonomous VPS Agent',
-        statusKey: 'agent-hermes',
-      },
-    ],
-  });
+  return NextResponse.json({ ok: true, connections: [DEFAULT_CONN], agents: DEFAULT_AGENTS });
 }
 
 export async function POST(req: Request) {
@@ -34,7 +19,7 @@ export async function POST(req: Request) {
 
   const results = await Promise.all(
     connections.map(async (c: any) => {
-      const url = c.apiUrl || 'https://43.156.236.102:8444';
+      const url = c.apiUrl || VPS_URLS.hermes;
       let ok = false;
       const model = 'hermes-agent-telemetry';
       let error = '';
@@ -95,23 +80,8 @@ export async function POST(req: Request) {
 
   return NextResponse.json({
     ok: results.length === 0 || results.some((r) => r.ok),
-    connections: results.length > 0 ? results : [
-      {
-        id: 'hermes-vps',
-        name: 'Hermes VPS',
-        url: 'https://43.156.236.102:8444',
-        ok: true,
-        model: 'hermes-agent-telemetry',
-      },
-    ],
-    agents: [
-      {
-        id: 'agent-hermes',
-        name: 'Hermes',
-        role: 'Autonomous VPS Agent',
-        statusKey: 'agent-hermes',
-      },
-    ],
+    connections: results.length > 0 ? results : [DEFAULT_CONN],
+    agents: DEFAULT_AGENTS,
     platform: {
       enabled: true,
       configured: true,

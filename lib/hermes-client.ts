@@ -7,6 +7,7 @@ import {
   recordEndpointSuccess,
   recordEndpointFailure,
 } from './circuit-breaker';
+import { VPS_URLS } from './vps-config.mjs';
 
 const httpsAgent = new https.Agent({ rejectUnauthorized: false });
 
@@ -33,15 +34,14 @@ export async function dispatchToRemoteAgent(
     apiKey = process.env.OPEN_WEBUI_API_KEY || '';
   }
 
-  let targetUrl = config.endpointUrl;
-  if (!targetUrl || targetUrl.trim() === '') {
-    if (config.source === 'router9-vps') {
-      targetUrl = process.env.ROUTER_9_URL || 'https://43.156.236.102:8443/v1/chat/completions';
-    } else if (config.source === 'ollama-vm') {
-      targetUrl = process.env.OPEN_WEBUI_URL || 'https://43.156.236.102/api/chat/completions';
-    } else {
-      targetUrl = process.env.HERMES_VPS_URL || 'https://43.156.236.102:8444/v1/chat/completions';
-    }
+  let targetUrl = config.endpointUrl?.trim();
+  if (!targetUrl) {
+    targetUrl =
+      config.source === 'router9-vps'
+        ? process.env.ROUTER_9_URL || VPS_URLS.router9Chat
+        : config.source === 'ollama-vm'
+        ? process.env.OPEN_WEBUI_URL || VPS_URLS.ollamaChat
+        : process.env.HERMES_VPS_URL || VPS_URLS.hermesChat;
   }
 
   // Ensure OpenAI-compatible chat completions endpoint if root URL given
@@ -108,24 +108,22 @@ export async function dispatchToRemoteAgent(
     clearTimeout(timeout);
     const elapsed = Date.now() - start;
 
+    const fallback9Router = (timeoutMs: number) =>
+      config.source === 'ollama-vm' && targetUrl !== VPS_URLS.router9Chat
+        ? dispatchToRemoteAgent(
+            role,
+            { ...config, source: 'router9-vps', modelOrProfile: 'gemini-flash', endpointUrl: VPS_URLS.router9Chat },
+            taskPrompt,
+            systemInstruction,
+            { timeoutMs, maxTokens }
+          ).catch(() => null)
+        : Promise.resolve(null);
+
     if (!res.ok) {
       recordEndpointFailure(targetUrl);
       const errText = await res.text().catch(() => '');
-
-      // If Ollama VM returns error, try automatic fallback to 9Router if available
-      if (config.source === 'ollama-vm' && targetUrl !== 'https://43.156.236.102:8443/v1/chat/completions') {
-        const fallbackConfig: DivisionAgentConfig = {
-          ...config,
-          source: 'router9-vps',
-          modelOrProfile: 'gemini-flash',
-          endpointUrl: 'https://43.156.236.102:8443/v1/chat/completions',
-        };
-        const fbRes = await dispatchToRemoteAgent(role, fallbackConfig, taskPrompt, systemInstruction, {
-          timeoutMs: 30_000,
-          maxTokens,
-        });
-        if (fbRes.ok) return fbRes;
-      }
+      const fbRes = await fallback9Router(30_000);
+      if (fbRes?.ok) return fbRes;
 
       return {
         ok: false,
@@ -152,22 +150,15 @@ export async function dispatchToRemoteAgent(
     };
   } catch (err: any) {
     recordEndpointFailure(targetUrl);
-
-    // If Ollama VM times out, fallback to 9Router
     if (config.source === 'ollama-vm') {
-      try {
-        const fallbackConfig: DivisionAgentConfig = {
-          ...config,
-          source: 'router9-vps',
-          modelOrProfile: 'gemini-flash',
-          endpointUrl: 'https://43.156.236.102:8443/v1/chat/completions',
-        };
-        const fbRes = await dispatchToRemoteAgent(role, fallbackConfig, taskPrompt, systemInstruction, {
-          timeoutMs: 20_000,
-          maxTokens,
-        });
-        if (fbRes.ok) return fbRes;
-      } catch {}
+      const fbRes = await dispatchToRemoteAgent(
+        role,
+        { ...config, source: 'router9-vps', modelOrProfile: 'gemini-flash', endpointUrl: VPS_URLS.router9Chat },
+        taskPrompt,
+        systemInstruction,
+        { timeoutMs: 20_000, maxTokens }
+      ).catch(() => null);
+      if (fbRes?.ok) return fbRes;
     }
 
     return {

@@ -20,6 +20,7 @@ import {
   type AgentSource,
   type DivisionAgentConfig,
 } from '@/lib/division-types';
+import { VPS_HOST, VPS_URLS } from '@/lib/vps-config.mjs';
 
 interface DivisionAgentModalProps {
   isOpen: boolean;
@@ -87,11 +88,11 @@ export default function DivisionAgentModal({
       let agentName = `${provider.label.split(' ')[0]} ${current.defaultName}`;
 
       if (source === 'hermes-vps') {
-        endpointUrl = `https://43.156.236.102:8444/?profile=${firstPreset}`;
+        endpointUrl = VPS_URLS.hermesProfile(firstPreset);
       } else if (source === 'ollama-vm') {
         const isCoder = role === 'agent-coder';
         firstPreset = isCoder ? 'muse_bridge.ollama-qwen-coder' : 'muse_bridge.ollama-deepseek';
-        endpointUrl = 'https://43.156.236.102/api/chat/completions';
+        endpointUrl = VPS_URLS.ollamaChat;
         agentName = isCoder ? 'Ollama Qwen Coder' : `Ollama DeepSeek ${current.defaultName}`;
       }
 
@@ -111,11 +112,8 @@ export default function DivisionAgentModal({
   const handleModelChange = (role: AgentRole, modelOrProfile: string) => {
     setConfigs((prev) => {
       const current = prev[role];
-      let endpointUrl = current.endpointUrl;
-
-      if (current.source === 'hermes-vps') {
-        endpointUrl = `https://43.156.236.102:8444/?profile=${encodeURIComponent(modelOrProfile)}`;
-      }
+      const endpointUrl =
+        current.source === 'hermes-vps' ? VPS_URLS.hermesProfile(modelOrProfile) : current.endpointUrl;
 
       return {
         ...prev,
@@ -138,77 +136,50 @@ export default function DivisionAgentModal({
     }));
   };
 
-  const applyPresetAllHermes = () => {
+  const applyBulkPreset = (
+    source: AgentSource,
+    resolve: (role: AgentRole, item: DivisionAgentConfig) => Pick<DivisionAgentConfig, 'modelOrProfile' | 'endpointUrl' | 'agentName'>
+  ) => {
     setConfigs((prev) => {
       const next = { ...prev };
       for (const role of ROLE_LIST) {
-        const item = next[role];
-        const profileMap: Record<AgentRole, string> = {
-          'agent-1-pm': 'hermes-pm-v1',
-          'agent-5-ux': 'default',
-          'intelligence-risk': 'hermes-scout',
-          'agent-4-analyst': 'hermes-analyst',
-          'tech-stack-security': 'hermes-security',
-          'agent-coder': 'hermes-coder',
-        };
-        const prof = profileMap[role] || 'default';
-        next[role] = {
-          ...item,
-          source: 'hermes-vps',
-          modelOrProfile: prof,
-          endpointUrl: `https://43.156.236.102:8444/?profile=${prof}`,
-          agentName: `Hermes ${item.defaultName}`,
-        };
+        next[role] = { ...next[role], source, ...resolve(role, next[role]) };
       }
       return next;
     });
   };
 
-  const applyPresetAll9Router = () => {
-    setConfigs((prev) => {
-      const next = { ...prev };
-      for (const role of ROLE_LIST) {
-        const item = next[role];
-        const modelMap: Record<AgentRole, string> = {
-          'agent-1-pm': 'claude-3-5-sonnet',
-          'agent-5-ux': 'gemini-1.5-pro',
-          'intelligence-risk': 'claude-3-5-sonnet',
-          'agent-4-analyst': 'claude-3-5-sonnet',
-          'tech-stack-security': 'claude-3-5-sonnet',
-          'agent-coder': 'deepseek-coder-v2',
-        };
-        const model = modelMap[role] || 'claude-3-5-sonnet';
-        next[role] = {
-          ...item,
-          source: 'router9-vps',
-          modelOrProfile: model,
-          endpointUrl: 'https://43.156.236.102:8443/',
-          agentName: `9Router ${item.defaultName}`,
-        };
-      }
-      return next;
-    });
+  const HERMES_PROFILES: Record<AgentRole, string> = {
+    'agent-1-pm': 'hermes-pm-v1',
+    'agent-5-ux': 'default',
+    'intelligence-risk': 'hermes-scout',
+    'agent-4-analyst': 'hermes-analyst',
+    'tech-stack-security': 'hermes-security',
+    'agent-coder': 'hermes-coder',
   };
 
-  const applyPresetAllOllama = () => {
-    setConfigs((prev) => {
-      const next = { ...prev };
-      for (const role of ROLE_LIST) {
-        const item = next[role];
-        const isCoder = role === 'agent-coder';
-        const model = isCoder ? 'muse_bridge.ollama-qwen-coder' : 'muse_bridge.ollama-deepseek';
-        const agentTitle = isCoder ? 'Ollama Qwen Coder' : `Ollama DeepSeek ${item.defaultName}`;
-        next[role] = {
-          ...item,
-          source: 'ollama-vm',
-          modelOrProfile: model,
-          endpointUrl: 'https://43.156.236.102/api/chat/completions',
-          agentName: agentTitle,
-        };
-      }
-      return next;
+  const applyPresetAllHermes = () =>
+    applyBulkPreset('hermes-vps', (role, item) => {
+      const prof = HERMES_PROFILES[role] || 'default';
+      return { modelOrProfile: prof, endpointUrl: VPS_URLS.hermesProfile(prof), agentName: `Hermes ${item.defaultName}` };
     });
-  };
+
+  const applyPresetAll9Router = () =>
+    applyBulkPreset('router9-vps', (role, item) => {
+      const model =
+        role === 'agent-5-ux' ? 'gemini-1.5-pro' : role === 'agent-coder' ? 'deepseek-coder-v2' : 'claude-3-5-sonnet';
+      return { modelOrProfile: model, endpointUrl: VPS_URLS.router9, agentName: `9Router ${item.defaultName}` };
+    });
+
+  const applyPresetAllOllama = () =>
+    applyBulkPreset('ollama-vm', (role, item) => {
+      const isCoder = role === 'agent-coder';
+      return {
+        modelOrProfile: isCoder ? 'muse_bridge.ollama-qwen-coder' : 'muse_bridge.ollama-deepseek',
+        endpointUrl: VPS_URLS.ollamaChat,
+        agentName: isCoder ? 'Ollama Qwen Coder' : `Ollama DeepSeek ${item.defaultName}`,
+      };
+    });
 
   const applyPresetDefault = () => {
     setConfigs(DEFAULT_DIVISIONS);
@@ -226,7 +197,7 @@ export default function DivisionAgentModal({
         setPingStatus({
           ok: true,
           latencyMs: elapsed,
-          message: `VPS 43.156.236.102 terhubung (${elapsed}ms). Port 8444 & 8443 aktif.`,
+          message: `VPS ${VPS_HOST} terhubung (${elapsed}ms). Port 8444 & 8443 aktif.`,
         });
       } else {
         setPingStatus({
